@@ -66,6 +66,12 @@
         inherit (outputs.packages."${system}") linux-asahi uboot-asahi installer-bootstrap;
       });
 
+      hydraJobs = forAllSystems (system: rec {
+        inherit (outputs.checks."${system}") formatting;
+        inherit (outputs.packages."${system}") linux-asahi uboot-asahi installer-bootstrap;
+        linux-asahi-src = linux-asahi.src;
+      });
+
       devShells = forAllSystems (system: {
         default = inputs.nixpkgs.legacyPackages.${system}.mkShellNoCC {
           packages = [ outputs.formatter.${system} ];
