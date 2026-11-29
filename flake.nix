@@ -18,7 +18,11 @@
 
       forAllSystems = inputs.nixpkgs.lib.genAttrs systems;
 
-      mkInstallerBootstrapCustom = { system, extraModules ? [] }:
+      mkInstallerBootstrapCustom =
+        {
+          system,
+          extraModules ? [ ],
+        }:
         let
           installer-system = inputs.nixpkgs.lib.nixosSystem {
             inherit system;
@@ -38,7 +42,8 @@
                 nixpkgs.buildPlatform.system = system;
                 nixpkgs.overlays = [ outputs.overlays.default ];
               }
-            ] ++ extraModules;
+            ]
+            ++ extraModules;
           };
 
           config = installer-system.config;
@@ -57,6 +62,11 @@
       });
 
       nixbot = forAllSystems (system: {
+        inherit (outputs.checks."${system}") formatting;
+        inherit (outputs.packages."${system}") linux-asahi uboot-asahi installer-bootstrap;
+      });
+
+      hydraJobs = forAllSystems (system: {
         inherit (outputs.checks."${system}") formatting;
         inherit (outputs.packages."${system}") linux-asahi uboot-asahi installer-bootstrap;
       });
