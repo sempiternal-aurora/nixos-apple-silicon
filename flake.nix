@@ -66,6 +66,26 @@
         inherit (outputs.packages."${system}") linux-asahi uboot-asahi installer-bootstrap;
       });
 
+      hydraJobs = forAllSystems (
+        system:
+        let
+          pkgs = import inputs.nixpkgs {
+            crossSystem.system = "aarch64-linux";
+            localSystem.system = system;
+            overlays = [
+              outputs.overlays.default
+            ];
+          };
+        in
+        {
+          inherit (pkgs) linux-asahi uboot-asahi;
+
+          installer-bootstrap = mkInstallerBootstrapCustom {
+            inherit system;
+          };
+        }
+      );
+
       devShells = forAllSystems (system: {
         default = inputs.nixpkgs.legacyPackages.${system}.mkShellNoCC {
           packages = [ outputs.formatter.${system} ];
@@ -87,25 +107,9 @@
         inherit mkInstallerBootstrapCustom;
       };
 
-      packages = forAllSystems (
-        system:
-        let
-          pkgs = import inputs.nixpkgs {
-            crossSystem.system = "aarch64-linux";
-            localSystem.system = system;
-            overlays = [
-              outputs.overlays.default
-            ];
-          };
-        in
-        {
-          linux-asahi = pkgs.linux-asahi.kernel;
-          inherit (pkgs) uboot-asahi;
-
-          installer-bootstrap = mkInstallerBootstrapCustom {
-            inherit system;
-          };
-        }
-      );
+      packages = forAllSystems (system: {
+        inherit (outputs.hydraJobs."${system}") uboot-asahi installer-bootstrap;
+        linux-asahi = outputs.hydraJobs."${system}".linux-asahi.kernel;
+      });
     };
 }
